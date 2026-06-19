@@ -1,0 +1,12 @@
+{
+  "name": "aboneliklerim",
+  "version": "1.0.0",
+  "description": "Abonelik takip paneli - statik site",
+  "scripts": {
+    "dev": "live-server",
+    "start": "live-server"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}

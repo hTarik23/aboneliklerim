@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aboneliklerim — Abonelik Takip Paneli</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --txt:#e8ebf0; --muted:#9aa3b0;
+    --accent:#6c8cff; --accent2:#8b5cf6; --green:#34d399; --amber:#fbbf24; --red:#f87171;
+    --chip:#262b36;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--txt);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-size:22px}
+  .brand h1{font-size:20px;font-weight:700;letter-spacing:-.3px}
+  .brand p{font-size:13px;color:var(--muted)}
+  .btn{border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;transition:.15s;font-family:inherit}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .btn-primary:hover{filter:brightness(1.1)}
+  .btn-ghost{background:var(--chip);color:var(--txt)}
+  .btn-ghost:hover{background:#30363f}
+  .btn-sm{padding:7px 12px;font-size:13px}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .stat .lbl{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .stat .val{font-size:26px;font-weight:750;letter-spacing:-.5px}
+  .stat .sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .stat.accent{background:linear-gradient(135deg,rgba(108,140,255,.18),rgba(139,92,246,.12));border-color:#3a3f66}
+
+  .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .card h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .card h3 .count{font-size:12px;color:var(--muted);font-weight:500}
+
+  .up-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .up-item:last-child{border-bottom:none}
+  .ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:18px;font-weight:700;flex-shrink:0;color:#fff}
+  .up-item .nm{font-weight:600;font-size:14px}
+  .up-item .dt{font-size:12.5px;color:var(--muted)}
+  .up-item .amt{margin-left:auto;text-align:right}
+  .up-item .amt b{font-size:14px}
+  .pill{font-size:11px;padding:3px 8px;border-radius:20px;font-weight:600;display:inline-block}
+  .pill.soon{background:rgba(251,191,36,.16);color:var(--amber)}
+  .pill.today{background:rgba(248,113,113,.16);color:var(--red)}
+  .pill.ok{background:rgba(52,211,153,.14);color:var(--green)}
+
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .search{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:10px 14px;color:var(--txt);font-size:14px;font-family:inherit}
+  .search:focus{outline:none;border-color:var(--accent)}
+  .filters{display:flex;gap:7px;flex-wrap:wrap}
+  .chip{background:var(--chip);border:1px solid transparent;color:var(--muted);padding:7px 13px;border-radius:20px;
+    font-size:13px;cursor:pointer;font-weight:600;transition:.15s}
+  .chip:hover{color:var(--txt)}
+  .chip.active{background:rgba(108,140,255,.18);color:var(--accent);border-color:#3a3f66}
+
+  .subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .sub{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;transition:.15s;position:relative}
+  .sub:hover{border-color:#3a414f;transform:translateY(-2px)}
+  .sub.paused{opacity:.55}
+  .sub-head{display:flex;align-items:flex-start;gap:12px}
+  .sub-head .meta{flex:1;min-width:0}
+  .sub-head .meta .nm{font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px}
+  .sub-head .meta .cat{font-size:12px;color:var(--muted);margin-top:1px}
+  .sub-price{text-align:right;flex-shrink:0}
+  .sub-price b{font-size:17px;font-weight:750}
+  .sub-price span{display:block;font-size:11.5px;color:var(--muted)}
+  .sub-body{margin-top:13px;padding-top:13px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kv .k{font-size:11px;color:var(--muted)}
+  .kv .v{font-size:13px;font-weight:600;margin-top:1px}
+  .sub-actions{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
+  .sub-actions a,.sub-actions button{font-size:12.5px;padding:6px 11px;border-radius:8px;font-weight:600;
+    cursor:pointer;border:none;text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-family:inherit}
+  .a-pay{background:rgba(52,211,153,.15);color:var(--green)}
+  .a-pay:hover{background:rgba(52,211,153,.25)}
+  .a-manage{background:var(--chip);color:var(--txt)}
+  .a-manage:hover{background:#30363f}
+  .a-cancel{background:rgba(248,113,113,.13);color:var(--red);margin-left:auto}
+  .a-cancel:hover{background:rgba(248,113,113,.22)}
+
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty .e-ico{font-size:46px;margin-bottom:12px}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:20px}
+  .overlay.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;max-width:480px;
+    max-height:90vh;overflow-y:auto;padding:24px}
+  .modal h2{font-size:18px;margin-bottom:18px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .field input,.field select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:10px 13px;color:var(--txt);font-size:14px;font-family:inherit}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal-actions{display:flex;gap:10px;margin-top:8px}
+  .modal-actions .btn{flex:1;justify-content:center}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:5px}
+
+  .footnote{text-align:center;color:var(--muted);font-size:12.5px;margin-top:32px;line-height:1.7}
+  @media(max-width:840px){.stats{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+  @media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.subs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">💳</div>
+      <div>
+        <h1>Aboneliklerim</h1>
+        <p>Tüm aboneliklerin tek panelde</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost" onclick="exportData()">⬇️ Yedekle</button>
+      <button class="btn btn-primary" onclick="openModal()">＋ Abonelik Ekle</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <h3>📊 Kategoriye Göre Aylık Dağılım</h3>
+      <div style="position:relative;height:260px"><canvas id="catChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>🔔 Yaklaşan Ödemeler <span class="count" id="upCount"></span></h3>
+      <div id="upcoming"></div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <input class="search" id="search" placeholder="🔍 Abonelik ara..." oninput="render()">
+    <div class="filters" id="filters"></div>
+  </div>
+
+  <section class="subs" id="subs"></section>
+
+  <p class="footnote">
+    Verilerin yalnızca bu tarayıcıda, cihazında saklanır (localStorage) — hiçbir yere gönderilmez.<br>
+    Paket fiyatları Haziran 2026 Türkiye tarifelerine göredir; değişebilir, istediğin an elle düzenleyebilirsin.<br>
+    Not: Bu panel takip ve yönlendirme amaçlıdır; gerçek ödeme/iptal işlemleri ilgili servisin sitesinde yapılır.
+  </p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle">Abonelik Ekle</h2>
+    <input type="hidden" id="editId">
+    <div class="field">
+      <label>Servis Adı</label>
+      <input id="f-name" list="serviceList" placeholder="Örn. Netflix" oninput="autofill()">
+      <datalist id="serviceList"></datalist>
+      <div class="hint">Tanınan servisi seçersen paketleri aşağıda listelenir.</div>
+    </div>
+    <div class="field" id="planField" style="display:none">
+      <label>Paket Seç</label>
+      <select id="f-plan" onchange="applyPlan()"></select>
+      <div class="hint">Paketi seçince tutar ve periyot otomatik dolar.</div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Tutar (₺)</label>
+        <input id="f-price" type="number" step="0.01" min="0" placeholder="0,00">
+      </div>
+      <div class="field">
+        <label>Periyot</label>
+        <select id="f-cycle">
+          <option value="monthly">Aylık</option>
+          <option value="yearly">Yıllık</option>
+          <option value="weekly">Haftalık</option>
+          <option value="quarterly">3 Aylık</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>USD tutar <span style="font-weight:400">(opsiyonel — dolar faturalıysa)</span></label>
+      <input id="f-usd" type="number" step="0.01" min="0" placeholder="örn. 24" oninput="usdToTl()">
+      <div class="hint">Dolar girince ₺ karşılığı güncel kura (1$≈₺<span id="rateLbl">46,2</span>) göre otomatik dolar.</div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Kategori</label>
+        <select id="f-cat">
+          <option>Eğlence</option><option>Müzik</option><option>Yazılım</option>
+          <option>Oyun</option><option>Eğitim</option><option>Spor & Sağlık</option>
+          <option>Haber & Dergi</option><option>Bulut & Depolama</option><option>Diğer</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sonraki Ödeme Tarihi</label>
+        <input id="f-next" type="date">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Durum</label>
+        <select id="f-status"><option value="active">Aktif</option><option value="paused">Duraklatıldı</option></select>
+      </div>
+      <div class="field">
+        <label>İptal/Yönetim Linki <span style="font-weight:400">(opsiyonel)</span></label>
+        <input id="f-cancel" placeholder="https://...">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="deleteBtn" style="display:none;background:rgba(248,113,113,.15);color:var(--red);flex:0 0 auto" onclick="deleteFromModal()">🗑 Sil</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Vazgeç</button>
+      <button class="btn btn-primary" onclick="saveSub()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Tanınan servis veritabanı (renk, kategori, iptal linki) ---------- */
+const KNOWN = {
+  "Netflix":{cat:"Eğlence",color:"#e50914",cancel:"https://www.netflix.com/cancelplan"},
+  "Spotify":{cat:"Müzik",color:"#1db954",cancel:"https://www.spotify.com/account/subscription/"},
+  "YouTube Premium":{cat:"Eğlence",color:"#ff0000",cancel:"https://www.youtube.com/paid_memberships"},
+  "Disney+":{cat:"Eğlence",color:"#113ccf",cancel:"https://www.disneyplus.com/account/subscription"},
+  "Amazon Prime":{cat:"Eğlence",color:"#00a8e1",cancel:"https://www.amazon.com.tr/gp/primecentral"},
+  "Apple Music":{cat:"Müzik",color:"#fa243c",cancel:"https://music.apple.com/account"},
+  "Apple iCloud":{cat:"Bulut & Depolama",color:"#3693f3",cancel:"https://support.apple.com/tr-tr/HT207594"},
+  "BluTV":{cat:"Eğlence",color:"#00b3ff",cancel:"https://www.blutv.com/hesabim"},
+  "Exxen":{cat:"Eğlence",color:"#ffce00",cancel:"https://www.exxen.com/hesabim"},
+  "Tabii":{cat:"Eğlence",color:"#e30613",cancel:"https://www.tabii.com"},
+  "Gain":{cat:"Eğlence",color:"#ff4d6d",cancel:"https://www.gain.tv/profil"},
+  "MUBI":{cat:"Eğlence",color:"#000000",cancel:"https://mubi.com/account"},
+  "Adobe Creative Cloud":{cat:"Yazılım",color:"#ff0000",cancel:"https://account.adobe.com/plans"},
+  "Microsoft 365":{cat:"Yazılım",color:"#0078d4",cancel:"https://account.microsoft.com/services"},
+  "Google One":{cat:"Bulut & Depolama",color:"#4285f4",cancel:"https://one.google.com/settings"},
+  "ChatGPT Plus":{cat:"Yazılım",color:"#10a37f",cancel:"https://chatgpt.com/#settings"},
+  "Claude Pro":{cat:"Yazılım",color:"#d97757",cancel:"https://claude.ai/settings/billing"},
+  "Xbox Game Pass":{cat:"Oyun",color:"#107c10",cancel:"https://account.microsoft.com/services"},
+  "PlayStation Plus":{cat:"Oyun",color:"#003791",cancel:"https://www.playstation.com/account"},
+  "Steam":{cat:"Oyun",color:"#1b2838",cancel:"https://store.steampowered.com/account/"},
+  "Duolingo":{cat:"Eğitim",color:"#58cc02",cancel:"https://www.duolingo.com/settings"},
+  "Udemy":{cat:"Eğitim",color:"#a435f0",cancel:"https://www.udemy.com/account/subscriptions/"},
+  "LinkedIn Premium":{cat:"Eğitim",color:"#0a66c2",cancel:"https://www.linkedin.com/premium/manage/"},
+  "Notion":{cat:"Yazılım",color:"#000000",cancel:"https://www.notion.so/my-account"},
+  "Dropbox":{cat:"Bulut & Depolama",color:"#0061ff",cancel:"https://www.dropbox.com/account/plan"},
+  "Canva":{cat:"Yazılım",color:"#00c4cc",cancel:"https://www.canva.com/settings/billing-and-teams"},
+  "Twitch":{cat:"Eğlence",color:"#9146ff",cancel:"https://www.twitch.tv/subscriptions"},
+  "Audible":{cat:"Eğitim",color:"#f8991c",cancel:"https://www.audible.com/account"}
+};
+
+/* ---------- Platform paketleri (Türkiye, Haziran 2026 — güncellenebilir) ---------- */
+const PLANS = {
+  "Netflix":[
+    {name:"Temel",price:189.99,cycle:"monthly"},
+    {name:"Standart",price:289.99,cycle:"monthly"},
+    {name:"Premium",price:379.99,cycle:"monthly"}
+  ],
+  "Spotify":[
+    {name:"Bireysel",price:99,cycle:"monthly"},
+    {name:"Öğrenci",price:55,cycle:"monthly"},
+    {name:"Duo",price:135,cycle:"monthly"},
+    {name:"Aile",price:165,cycle:"monthly"}
+  ],
+  "YouTube Premium":[
+    {name:"Bireysel",price:119.99,cycle:"monthly"},
+    {name:"Aile",price:239.99,cycle:"monthly"},
+    {name:"Öğrenci",price:79.99,cycle:"monthly"},
+    {name:"Premium Lite",price:79.99,cycle:"monthly"}
+  ],
+  "Disney+":[
+    {name:"Reklamlı — Aylık",price:249.90,cycle:"monthly"},
+    {name:"Reklamsız — Aylık",price:449.90,cycle:"monthly"},
+    {name:"Reklamlı — Yıllık",price:2499,cycle:"yearly"},
+    {name:"Reklamsız — Yıllık",price:4499,cycle:"yearly"}
+  ],
+  "Amazon Prime":[
+    {name:"Aylık",price:69.90,cycle:"monthly"},
+    {name:"Yıllık",price:478,cycle:"yearly"}
+  ],
+  "BluTV":[
+    {name:"Aylık",price:199.90,cycle:"monthly"},
+    {name:"Yıllık",price:1198.80,cycle:"yearly"}
+  ],
+  "Exxen":[
+    {name:"Reklamlı",price:219,cycle:"monthly"},
+    {name:"Reklamsız",price:309,cycle:"monthly"}
+  ],
+  "Tabii":[
+    {name:"Premium",price:99,cycle:"monthly"}
+  ],
+  "Apple Music":[
+    {name:"Öğrenci",price:32.99,cycle:"monthly"},
+    {name:"Bireysel",price:59.99,cycle:"monthly"},
+    {name:"Aile",price:99.99,cycle:"monthly"}
+  ],
+  "Xbox Game Pass":[
+    {name:"Essential",price:269,cycle:"monthly"},
+    {name:"Premium",price:409,cycle:"monthly"},
+    {name:"PC Game Pass",price:449,cycle:"monthly"},
+    {name:"Ultimate",price:529,cycle:"monthly"}
+  ]
+};
+
+const CATS = ["Eğlence","Müzik","Yazılım","Oyun","Eğitim","Spor & Sağlık","Haber & Dergi","Bulut & Depolama","Diğer"];
+const CAT_COLORS = {"Eğlence":"#6c8cff","Müzik":"#34d399","Yazılım":"#8b5cf6","Oyun":"#fbbf24",
+  "Eğitim":"#f472b6","Spor & Sağlık":"#fb923c","Haber & Dergi":"#22d3ee","Bulut & Depolama":"#a78bfa","Diğer":"#94a3b8"};
+const CYCLE_LBL = {monthly:"aylık",yearly:"yıllık",weekly:"haftalık",quarterly:"3 aylık"};
+const CYCLE_PER_YEAR = {monthly:12,yearly:1,weekly:52,quarterly:4};
+
+let subs = [];
+let activeFilter = "Tümü";
+let catChart = null;
+
+/* ---------- USD kuru (anlık, Haziran 2026 — gerekirse güncelle) ---------- */
+let USD_TRY = 46.2;
+
+/* ---------- Storage ---------- */
+function load(){
+  try{ var raw = localStorage.getItem("aboneliklerim_v3"); subs = raw ? JSON.parse(raw) : null; }catch(e){ subs=null; }
+  if(!Array.isArray(subs)){ subs = seed(); save(); }
+}
+function save(){ localStorage.setItem("aboneliklerim_v3", JSON.stringify(subs)); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+/* ---------- Gmail taramasından tespit edilen abonelikler ---------- */
+function seed(){
+  return [
+    {id:uid(),name:"Claude Pro",price:1108.80,usd:24,cycle:"monthly",cat:"Yazılım",next:"2026-06-25",status:"active",cancel:"https://claude.ai/settings/billing",plan:"Pro"},
+    {id:uid(),name:"ChatGPT Plus",price:649.99,cycle:"monthly",cat:"Yazılım",next:"2026-06-21",status:"active",cancel:"https://play.google.com/store/account/subscriptions",plan:"Plus"},
+    {id:uid(),name:"Google AI Pro",price:719.99,cycle:"monthly",cat:"Yazılım",next:"2026-06-20",status:"active",cancel:"https://one.google.com/settings",plan:"AI Pro (5TB)"},
+    {id:uid(),name:"Meshy",price:615.30,cycle:"monthly",cat:"Yazılım",next:"2026-07-12",status:"active",cancel:"https://www.meshy.ai/settings/subscription",plan:"Pro"},
+    {id:uid(),name:"CapCut",price:94.95,cycle:"monthly",cat:"Yazılım",next:"2026-07-02",status:"active",cancel:"https://www.capcut.com/my-subscriptions",plan:"Pro"}
+  ];
+}
+
+/* ---------- Helpers ---------- */
+const fmt = n => new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(n);
+function monthlyOf(s){ return s.price * CYCLE_PER_YEAR[s.cycle] / 12; }
+function colorOf(s){ return (KNOWN[s.name]&&KNOWN[s.name].color) || CAT_COLORS[s.cat] || "#6c8cff"; }
+function initials(name){ return name.trim().slice(0,2).toUpperCase(); }
+function daysUntil(dateStr){
+  if(!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr+"T00:00:00");
+  return Math.round((d - today)/86400000);
+}
+const esc = s => String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+function fmtDate(d){ return new Date(d+"T00:00:00").toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"}); }
+
+/* ---------- Render ---------- */
+function render(){
+  const active = subs.filter(s=>s.status==="active");
+  const monthlyTotal = active.reduce((a,s)=>a+monthlyOf(s),0);
+  const yearlyTotal = monthlyTotal*12;
+  const next7 = active.filter(s=>{const d=daysUntil(s.next);return d!==null&&d>=0&&d<=7});
+
+  document.getElementById("stats").innerHTML = `
+    <div class="stat accent"><div class="lbl">📅 Aylık Toplam</div><div class="val">${fmt(monthlyTotal)}</div><div class="sub">${active.length} aktif abonelik</div></div>
+    <div class="stat"><div class="lbl">📆 Yıllık Toplam</div><div class="val">${fmt(yearlyTotal)}</div><div class="sub">tahmini yıllık masraf</div></div>
+    <div class="stat"><div class="lbl">🔔 7 Gün İçinde</div><div class="val">${next7.length}</div><div class="sub">yaklaşan ödeme</div></div>
+    <div class="stat"><div class="lbl">⏸️ Duraklatılan</div><div class="val">${subs.filter(s=>s.status==="paused").length}</div><div class="sub">pasif abonelik</div></div>`;
+
+  const usedCats = [...new Set(subs.map(s=>s.cat))];
+  document.getElementById("filters").innerHTML =
+    ["Tümü",...CATS.filter(c=>usedCats.includes(c))].map(c=>
+      `<button class="chip ${activeFilter===c?'active':''}" onclick="setFilter('${c}')">${c}</button>`).join("");
+
+  const q = document.getElementById("search").value.toLowerCase().trim();
+  const upcoming = active.filter(s=>s.next).map(s=>({...s,du:daysUntil(s.next)}))
+    .filter(s=>s.du!==null&&s.du>=0).sort((a,b)=>a.du-b.du).slice(0,6);
+  document.getElementById("upCount").textContent = upcoming.length?`(${upcoming.length})`:"";
+  document.getElementById("upcoming").innerHTML = upcoming.length ? upcoming.map(s=>{
+    let pill = s.du===0?'<span class="pill today">Bugün</span>':s.du<=3?`<span class="pill soon">${s.du} gün</span>`:`<span class="pill ok">${s.du} gün</span>`;
+    return `<div class="up-item">
+      <div class="ico" style="background:${colorOf(s)}">${initials(s.name)}</div>
+      <div><div class="nm">${esc(s.name)}</div><div class="dt">${fmtDate(s.next)}</div></div>
+      <div class="amt"><b>${s.usd?('$'+s.usd):fmt(s.price)}</b><div>${pill}</div></div>
+    </div>`;
+  }).join("") : `<div style="color:var(--muted);font-size:13px;padding:14px 0">Yaklaşan ödeme yok 🎉</div>`;
+
+  let list = subs.slice();
+  if(activeFilter!=="Tümü") list = list.filter(s=>s.cat===activeFilter);
+  if(q) list = list.filter(s=>s.name.toLowerCase().includes(q)||s.cat.toLowerCase().includes(q));
+  list.sort((a,b)=>(a.status===b.status?0:a.status==="active"?-1:1));
+
+  document.getElementById("subs").innerHTML = list.length ? list.map(s=>{
+    const du = daysUntil(s.next);
+    const cancel = s.cancel || (KNOWN[s.name]&&KNOWN[s.name].cancel) || "";
+    return `<div class="sub ${s.status==='paused'?'paused':''}">
+      <div class="sub-head">
+        <div class="ico" style="background:${colorOf(s)}">${initials(s.name)}</div>
+        <div class="meta">
+          <div class="nm">${esc(s.name)} ${s.status==='paused'?'<span class="pill soon" style="font-size:10px">Duraklatıldı</span>':''}</div>
+          <div class="cat">${s.cat}${s.plan?' · '+esc(s.plan):''}</div>
+        </div>
+        <div class="sub-price"><b>${s.usd?('$'+s.usd):fmt(s.price)}</b><span>${s.usd?('≈ '+fmt(s.price)+' '):''}/${CYCLE_LBL[s.cycle]}</span></div>
+      </div>
+      <div class="sub-body">
+        <div class="kv"><div class="k">Aylık karşılığı</div><div class="v">${fmt(monthlyOf(s))}</div></div>
+        <div class="kv"><div class="k">Sonraki ödeme</div><div class="v">${s.next?fmtDate(s.next)+(du!=null&&du>=0?` · ${du} gün`:''):'—'}</div></div>
+      </div>
+      <div class="sub-actions">
+        ${cancel?`<a class="a-pay" href="${cancel}" target="_blank" rel="noopener">💳 Öde / Yönet</a>`:''}
+        <button class="a-manage" onclick="editSub('${s.id}')">✏️ Düzenle</button>
+        ${cancel?`<a class="a-cancel" href="${cancel}" target="_blank" rel="noopener">İptal et ↗</a>`:`<button class="a-cancel" onclick="removeSub('${s.id}')">Sil</button>`}
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty" style="grid-column:1/-1"><div class="e-ico">🗂️</div>Henüz abonelik eklemedin.<br><button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="openModal()">＋ İlk aboneliğini ekle</button></div>`;
+
+  renderChart(active);
+}
+
+function renderChart(active){
+  const byCat = {};
+  active.forEach(s=>{ byCat[s.cat]=(byCat[s.cat]||0)+monthlyOf(s); });
+  const labels = Object.keys(byCat), data = labels.map(l=>+byCat[l].toFixed(2));
+  const colors = labels.map(l=>CAT_COLORS[l]||"#94a3b8");
+  if(catChart) catChart.destroy();
+  if(!labels.length){ return; }
+  catChart = new Chart(document.getElementById("catChart"),{
+    type:"doughnut",
+    data:{labels,datasets:[{data,backgroundColor:colors,borderColor:"#171a21",borderWidth:3,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:"62%",
+      plugins:{legend:{position:"right",labels:{color:"#9aa3b0",font:{size:12},padding:12,usePointStyle:true,pointStyle:"circle"}},
+      tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt(c.parsed)}/ay`}}}}
+  });
+}
+
+function setFilter(c){ activeFilter=c; render(); }
+
+/* ---------- Modal / paketler ---------- */
+function openModal(){
+  document.getElementById("modalTitle").textContent="Abonelik Ekle";
+  document.getElementById("editId").value="";
+  document.getElementById("f-name").value="";
+  document.getElementById("f-price").value="";
+  document.getElementById("f-cycle").value="monthly";
+  document.getElementById("f-cat").value="Eğlence";
+  document.getElementById("f-next").value=new Date().toISOString().slice(0,10);
+  document.getElementById("f-status").value="active";
+  document.getElementById("f-cancel").value="";
+  document.getElementById("f-usd").value="";
+  document.getElementById("planField").style.display="none";
+  document.getElementById("deleteBtn").style.display="none";
+  document.getElementById("overlay").classList.add("show");
+}
+function closeModal(){ document.getElementById("overlay").classList.remove("show"); }
+function deleteFromModal(){
+  const id=document.getElementById("editId").value;
+  if(!id) return;
+  const s=subs.find(x=>x.id===id);
+  if(confirm(`"${s.name}" aboneliğini panelden kaldırmak istiyor musun?\n(Bu sadece listenden siler, gerçek aboneliğini iptal etmez.)`)){
+    subs=subs.filter(x=>x.id!==id); save(); closeModal(); render();
+  }
+}
+function usdToTl(){
+  const u = parseFloat(document.getElementById("f-usd").value);
+  if(!isNaN(u) && u>0){ document.getElementById("f-price").value = (u*USD_TRY).toFixed(2); }
+}
+
+function autofill(){
+  const name = document.getElementById("f-name").value.trim();
+  const k = KNOWN[name];
+  if(k){ document.getElementById("f-cat").value=k.cat; if(k.cancel) document.getElementById("f-cancel").value=k.cancel; }
+  buildPlans(name);
+}
+function buildPlans(name){
+  const plans = PLANS[name];
+  const field = document.getElementById("planField");
+  const sel = document.getElementById("f-plan");
+  if(plans){
+    sel.innerHTML = '<option value="">— Paket seç —</option>' +
+      plans.map((p,i)=>`<option value="${i}">${p.name} · ${fmt(p.price)}/${CYCLE_LBL[p.cycle]}</option>`).join("") +
+      '<option value="manual">Diğer / elle gir</option>';
+    sel.value = "";
+    field.style.display="block";
+  } else {
+    field.style.display="none";
+  }
+}
+function applyPlan(){
+  const name = document.getElementById("f-name").value.trim();
+  const v = document.getElementById("f-plan").value;
+  if(v==="" || v==="manual") return;
+  const p = PLANS[name][+v];
+  if(p){ document.getElementById("f-price").value=p.price; document.getElementById("f-cycle").value=p.cycle; }
+}
+
+function editSub(id){
+  const s = subs.find(x=>x.id===id); if(!s) return;
+  document.getElementById("modalTitle").textContent="Aboneliği Düzenle";
+  document.getElementById("editId").value=s.id;
+  document.getElementById("f-name").value=s.name;
+  document.getElementById("f-price").value=s.price;
+  document.getElementById("f-cycle").value=s.cycle;
+  document.getElementById("f-cat").value=s.cat;
+  document.getElementById("f-next").value=s.next||"";
+  document.getElementById("f-status").value=s.status;
+  document.getElementById("f-cancel").value=s.cancel||"";
+  document.getElementById("f-usd").value=s.usd||"";
+  document.getElementById("deleteBtn").style.display="inline-flex";
+  buildPlans(s.name);
+  document.getElementById("overlay").classList.add("show");
+}
+function saveSub(){
+  const name=document.getElementById("f-name").value.trim();
+  const price=parseFloat(document.getElementById("f-price").value);
+  if(!name){ alert("Lütfen servis adı gir."); return; }
+  if(isNaN(price)||price<0){ alert("Lütfen geçerli bir tutar gir (paket seçersen otomatik dolar)."); return; }
+  const planSel = document.getElementById("f-plan");
+  let planName = "";
+  if(document.getElementById("planField").style.display!=="none" && planSel.value!=="" && planSel.value!=="manual"){
+    const p = PLANS[name] && PLANS[name][+planSel.value];
+    if(p) planName = p.name;
+  }
+  const usdVal = parseFloat(document.getElementById("f-usd").value);
+  const obj={
+    name, price, cycle:document.getElementById("f-cycle").value,
+    cat:document.getElementById("f-cat").value, next:document.getElementById("f-next").value,
+    status:document.getElementById("f-status").value, cancel:document.getElementById("f-cancel").value.trim(),
+    plan:planName, usd:(!isNaN(usdVal)&&usdVal>0)?usdVal:null
+  };
+  const id=document.getElementById("editId").value;
+  if(id){ const s=subs.find(x=>x.id===id); Object.assign(s,obj); }
+  else{ obj.id=uid(); subs.push(obj); }
+  save(); closeModal(); render();
+}
+function removeSub(id){
+  const s=subs.find(x=>x.id===id);
+  if(confirm('"'+s.name+'" aboneliğini listeden silmek istiyor musun?')){
+    subs=subs.filter(x=>x.id!==id); save(); render();
+  }
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(subs,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="aboneliklerim-yedek.json"; a.click();
+}
+
+/* ---------- Init ---------- */
+document.getElementById("serviceList").innerHTML = Object.keys(KNOWN).map(n=>'<option value="'+n+'">').join("");
+document.getElementById("overlay").addEventListener("click",function(e){ if(e.target.id==="overlay") closeModal(); });
+load();
+render();
+</script>
+</body>
+</html>
